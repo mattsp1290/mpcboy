@@ -426,8 +426,15 @@ struct GB_gameboy_s {
     uint16_t        pc;
 };
 
+// MPCBOY LOCAL MOD: this header is also included from C++ (engine, plugin), where GCC
+// rejects the C11 `_Static_assert` keyword; use `static_assert` there.
+#ifdef __cplusplus
+static_assert(GB_IO_RP < 0x100,
+    "GB_IO_RP must fit within io_registers[0x100]");
+#else
 _Static_assert(GB_IO_RP < 0x100,
     "GB_IO_RP must fit within io_registers[0x100]");
+#endif
 
 /* ------------------------------------------------------------------------ */
 /* Function stubs                                                           */

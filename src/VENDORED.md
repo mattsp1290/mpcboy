@@ -200,6 +200,14 @@ Not copied: `rackboy_core/rackboy_control.*` (VCV knob glue),
    `table_trigger`). A re-vendor now means re-applying the marked call sites;
    `channel_io.*` is not touched by it.
 
+10. **Linux build (GCC and libstdc++)**, each marked `// MPCBOY LOCAL MOD`:
+   - `src/apu/rackboy_apu_shim.h`: the `GB_IO_RP` check uses `static_assert`
+     when the header is compiled as C++ and `_Static_assert` as C. GCC's C++
+     front end has no `_Static_assert`; clang accepts it as an extension.
+   - `tests/rackboy/table/chord_scan_test.cpp`: includes `<memory>`, `<string>`
+     and `<vector>`, which libc++ supplied indirectly.
+   No behaviour changes; the test count is unchanged.
+
 ## Test count
 
 `mpcboy_tests` (run from `tests/rackboy`): **512 test cases**, 2215453
