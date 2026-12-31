@@ -95,7 +95,7 @@ std::vector<mpc::Param> buildParams()
     auto add = [&](mpc::Param q) { p.push_back(std::move(q)); };
 
     add(mpc::intParam("bendrng", "Bend Range", 0, 24, 2, "st"));
-    add(mpc::floatParam("vol", "Volume", -40.0f, 6.0f, -6.0f, "dB", 1));
+    add(mpc::floatParam("vol", "Volume", -40.0f, 6.0f, kDefaultVolumeDb, "dB", 1));
     add(mpc::choiceParam("retrig", "Retrigger", {"Always", "Legato"}, 0));
     add(mpc::choiceParam("noteoff", "Note Off", {"Cut", "Ring"}, 0));
     add(mpc::boolParam("velvol", "Vel>Vol", false));

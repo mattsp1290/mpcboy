@@ -262,8 +262,12 @@ void MpcBoyPlugin::process(mpc::ProcessContext& ctx)
     engine_->render(blk, ctx.outputs[0], ctx.outputs[1], ctx.numFrames);
 
     // Master volume with a 10 ms smoother.
-    const float target = volumeToGain(get(P_Volume));
-    if (!gainInit_) { gain_ = target; gainInit_ = true; }
+    // A non-finite Volume (e.g. from a damaged project chunk; the SDK's clamp lets NaN through)
+    // falls back to the default level, and a non-finite smoother state is reset, so one bad value
+    // can never leave the instance emitting NaN.
+    float target = volumeToGain(get(P_Volume));
+    if (!std::isfinite(target)) target = volumeToGain(kDefaultVolumeDb);
+    if (!gainInit_ || !std::isfinite(gain_)) { gain_ = target; gainInit_ = true; }
     float* L = ctx.outputs[0];
     float* R = ctx.outputs[1];
     if (std::fabs(target - gain_) < 1e-6f)
