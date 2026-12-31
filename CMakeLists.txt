@@ -89,16 +89,16 @@ if(MPCBOY_TARGET STREQUAL "native")
   target_include_directories(mpcboy_tests PRIVATE
     tests/third_party tests/rackboy tests/rackboy/support)
   target_link_libraries(mpcboy_tests PRIVATE plugincore)   # exports gbcore
-  # Sanitizer presets (native-ubsan/asan/tsan) slow the engine down several times, so the
-  # wall-clock CPU-bound checks only warn there. GCC defines no macro for UBSan, hence the flag check.
-  if(CMAKE_CXX_FLAGS MATCHES "-fsanitize")
-    target_compile_definitions(mpcboy_tests PRIVATE MPCBOY_SANITIZED=1)
-  endif()
   # Copied rackboy suites find fixtures/ and audio/ relative to the cwd.
   add_test(NAME rackboy_suites COMMAND mpcboy_tests
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/tests/rackboy")
   # A skipped golden regression must never pass silently.
   set_tests_properties(rackboy_suites PROPERTIES FAIL_REGULAR_EXPRESSION "skipping RMS check")
+  # Sanitizer presets (native-ubsan/asan/tsan) slow the engine down several times, so the
+  # wall-clock CPU-bound checks only warn there. GCC defines no macro for UBSan, hence the flag check.
+  if(CMAKE_CXX_FLAGS MATCHES "-fsanitize")
+    target_compile_definitions(mpcboy_tests PRIVATE MPCBOY_SANITIZED=1)
+  endif()
 
   add_executable(mpcboy_bench bench/bench_main.cpp)
   target_link_libraries(mpcboy_bench PRIVATE gbcore)
