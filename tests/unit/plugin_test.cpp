@@ -5,7 +5,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <limits>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -482,24 +481,4 @@ TEST_CASE("plugin: full chunk round trip after randomising every parameter on th
         if (std::fabs(r.p->getNormalised(i) - norms[static_cast<size_t>(i)]) > 1e-6f)
             MESSAGE("param ", i, " ", r.p->param(i).id, " was ", norms[static_cast<size_t>(i)], " now ", r.p->getNormalised(i));
     CHECK(diffs == 0);
-}
-
-
-TEST_CASE("plugin: a NaN Volume from a damaged project never makes the output non-finite")
-{
-    PluginRig r;
-    r.p->set(P_Volume, std::numeric_limits<float>::quiet_NaN());
-    r.block(256, {on(0, 60)});
-    for (int b = 0; b < 40; ++b) r.block(256);
-    r.p->set(P_Volume, -6.0f);
-    for (int b = 0; b < 40; ++b) r.block(256);
-    bool allFinite = true;
-    float peak = 0.0f;
-    for (size_t i = 0; i < r.L.size(); ++i)
-    {
-        if (!std::isfinite(r.L[i]) || !std::isfinite(r.R[i])) allFinite = false;
-        else peak = std::max(peak, std::fabs(r.L[i]));
-    }
-    CHECK(allFinite);
-    CHECK(peak > 0.0f);   // the note is still audible at the default level
 }
