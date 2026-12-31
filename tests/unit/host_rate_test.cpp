@@ -392,6 +392,10 @@ TEST_CASE("host rate: CPU bound, one second of 4-channel render at 192 kHz and 9
         }
         const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         std::printf("[host rate] 1 s of render at %d: %.1f ms (%.1f %% of real time)\n", sr, sec * 1000.0, sec * 100.0);
+#ifdef MPCBOY_SANITIZED
+        WARN(sec < 0.25);   // timing is meaningless under sanitizers; still printed above
+#else
         CHECK(sec < 0.25);
+#endif
     }
 }
