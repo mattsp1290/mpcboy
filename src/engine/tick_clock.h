@@ -40,6 +40,9 @@ class TickClock
 {
 public:
     static constexpr int kMaxTicksPerBlock = 64;
+    // Grid phase only follows host positions below this many quarter notes (about 9,500 hours
+    // at 120 BPM); anything larger, or not finite, uses Note phase for that block.
+    static constexpr double kMaxGridPpq = 1e9;
     static constexpr double kSampleRate = 44100.0;
 
     TickClock() { reset(); }

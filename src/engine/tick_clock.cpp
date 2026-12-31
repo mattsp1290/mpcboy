@@ -70,7 +70,10 @@ void TickClock::beginBlock(const TickBlockInput& in)
         nextDist_ *= newPeriod / lastPeriod_;   // keep the phase fraction
     lastPeriod_ = period_ = newPeriod;
 
-    gridActive_ = (mode_ == TickMode::Sync && phase_ == TickPhase::Grid && in.playing && in.ppqValid);
+    // A host position that is not finite, or so large that ppq * ticksPerBeat no longer fits the
+    // grid arithmetic, falls back to Note phase instead of spinning in endBlock().
+    const bool ppqSane = std::isfinite(in.ppqPos) && std::fabs(in.ppqPos) < kMaxGridPpq;
+    gridActive_ = (mode_ == TickMode::Sync && phase_ == TickPhase::Grid && in.playing && in.ppqValid && ppqSane);
     if (gridActive_) beginGridBlock(in);
     else haveGridPrev_ = false;
     findNext();
@@ -142,7 +145,8 @@ void TickClock::endBlock()
     if (gridActive_)
     {
         auto dist = [&](long long k) { return gridDist(k); };
-        while (dist(nextK_) < frames_) { lastK_ = nextK_; ++nextK_; ++dropped_; }   // only after the cap
+        // Only after the per-block tick cap. Bounded: a block can't hold more grid ticks than frames.
+        for (int guard = 0; dist(nextK_) < frames_ && guard <= frames_; ++guard) { lastK_ = nextK_; ++nextK_; ++dropped_; }
         nextDist_ = dist(nextK_) - frames_;
         active_ = true;
         return;
