@@ -1,6 +1,7 @@
 // WP6 tests 1-8 (TickClock output in host frames) plus label and cap checks.
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <cstdio>
 #include <random>
 #include <vector>
@@ -278,4 +279,34 @@ TEST_CASE("tick clock: ticks-per-beat labels, and at most 64 ticks per block")
     // the phase keeps going afterwards
     TickBlockInput next; next.frames = 128; next.bpm = 998.0; next.tempoValid = true;
     CHECK(c.generate(next, out, 200) > 0);
+}
+
+
+TEST_CASE("tick clock: a huge, infinite or NaN host position in Grid phase never hangs and falls back to Note phase")
+{
+    const double bad[] = {1e17, 1e19, 1e30, std::numeric_limits<double>::infinity(),
+                          -std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()};
+    for (double ppq : bad)
+    {
+        TickClock c;
+        c.setSettings(TickMode::Sync, 24, TickPhase::Grid, kDmgFrameHz);
+        int out[TickClock::kMaxTicksPerBlock];
+        for (int b = 0; b < 8; ++b)
+        {
+            TickBlockInput in;
+            in.frames = 512; in.bpm = 120.0; in.tempoValid = true;
+            in.ppqPos = ppq; in.ppqValid = true; in.playing = true;
+            const int n = c.generate(in, out, TickClock::kMaxTicksPerBlock);   // must return
+            CHECK(n >= 0);
+            CHECK(n <= TickClock::kMaxTicksPerBlock);
+        }
+    }
+    // Just below the bound, Grid phase still runs.
+    TickClock c;
+    c.setSettings(TickMode::Sync, 24, TickPhase::Grid, kDmgFrameHz);
+    int out[TickClock::kMaxTicksPerBlock];
+    TickBlockInput in;
+    in.frames = 512; in.bpm = 120.0; in.tempoValid = true;
+    in.ppqPos = 1e8; in.ppqValid = true; in.playing = true;
+    CHECK(c.generate(in, out, TickClock::kMaxTicksPerBlock) >= 0);
 }

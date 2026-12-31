@@ -14,6 +14,7 @@ cmake --preset mac-vst
 cmake --build --preset mac-vst
 
 SRC="build/mac-vst/mpcboy.vst"
+[ -n "${HOME:-}" ] || { echo "install_mac_vst.sh: HOME is not set" >&2; exit 1; }
 DEST_DIR="$HOME/Library/Audio/Plug-Ins/VST"
 DEST="$DEST_DIR/mpcboy.vst"
 [ -d "$SRC" ] || { echo "install_mac_vst.sh: $SRC was not produced" >&2; exit 1; }
@@ -45,9 +46,14 @@ fi
 xattr -cr "$NEW" >/dev/null 2>&1 || find "$NEW" -exec xattr -c {} + >/dev/null 2>&1 || true
 codesign --force --sign - "$NEW"
 codesign -v --strict "$NEW"
-# Swap in one step: the old bundle is moved aside, the new one renamed into place, then the old one removed.
+# Swap: the old bundle is moved aside, the new one renamed into place, then the old one removed.
+# If the rename fails, the old bundle goes back, so a failed install never leaves no plugin.
 if [ -e "$DEST" ]; then mv "$DEST" "$OLD"; fi
-mv "$NEW" "$DEST"
+if ! mv "$NEW" "$DEST"; then
+  if [ -e "$OLD" ]; then mv "$OLD" "$DEST"; fi
+  echo "install_mac_vst.sh: could not move the new bundle into place; the previous install is kept" >&2
+  exit 1
+fi
 rm -rf "$OLD"
 trap - EXIT
 echo "installed: $DEST"

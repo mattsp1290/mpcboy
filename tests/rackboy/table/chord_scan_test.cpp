@@ -39,6 +39,11 @@
 #include <cstring>
 #include <cstddef>
 #include <cstdint>
+// MPCBOY LOCAL MOD: the test uses std::unique_ptr, std::vector and std::string. libc++
+// (macOS) pulls these in through other headers; libstdc++ (Linux) does not.
+#include <memory>
+#include <string>
+#include <vector>
 
 using rackboy::core::VoiceChannel;
 using rackboy::sav::RackboyBank;
