@@ -78,6 +78,8 @@ constexpr int kProgramStack4 = 6;
 EngineSettings proposedSettings(const float* plain);
 
 // Linear gain of the Volume parameter (dB).
+// Default of the "vol" parameter, in dB (buildParams uses it too).
+constexpr float kDefaultVolumeDb = -6.0f;
 float volumeToGain(float db);
 
 // Pure function of the value (no cell lookups). Returns false for parameters

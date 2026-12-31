@@ -327,3 +327,15 @@ tests/third_party/doctest/LICENSE.txt
 tests/third_party/doctest/SOURCE.md
 tests/third_party/doctest/doctest.h
 ```
+
+## Linux build fixes
+
+Not a re-vendor step; local build portability changes, each marked `// MPCBOY LOCAL MOD`:
+
+- `src/apu/rackboy_apu_shim.h`: the `GB_IO_RP` check uses `static_assert` when the
+  header is compiled as C++ and `_Static_assert` as C. GCC's C++ front end has no
+  `_Static_assert`; clang accepts it as an extension.
+- `tests/rackboy/table/chord_scan_test.cpp`: includes `<memory>`, `<string>` and
+  `<vector>`, which libc++ supplied indirectly.
+
+No behaviour changes; the test count is unchanged.
