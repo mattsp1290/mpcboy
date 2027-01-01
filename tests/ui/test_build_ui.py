@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import gen_ui  # noqa: E402
 import make_ui_kit  # noqa: E402
 import check_ui_generated  # noqa: E402
+import build_ui  # noqa: E402
 
 KIT_NAMES = ("knob_uni", "knob_bi", "fader_h_uni", "fader_h_bi", "toggle_on", "toggle_off",
              "seg2_on", "seg2_off", "seg3_on", "seg3_off", "seg4_on", "seg4_off")
@@ -230,7 +231,44 @@ class BuildUiTest(unittest.TestCase):
         self.assertTrue(images)
         for img in images:
             self.assertTrue(os.path.isfile(os.path.join(self.skins, img)), img)
+            if img == build_ui.HIT_IMAGE:
+                continue   # the SDK kit's transparent picture, copied into the skins only
             self.assertTrue(os.path.isfile(os.path.join(ROOT, "ui", "art", img)), img)
+
+    def test_segment_captions_draw_and_pass_taps(self):
+        # SDK 1.2 rules (ui-reference 6.3, 6.4): a root-level Text Label needs a valid handle or it is
+        # blank, and an entry later in componentsData takes the taps under it. Every switch caption is
+        # bound to its switch's parameter, and after a switch's captions come one invisible button per
+        # segment, bound and numbered like the segment, over the caption's rectangle.
+        def remap(e):
+            return {get(m, "key"): get(m, "value") for m in get(get(e, "handle remapping"), "map")}
+
+        switches = 0
+        for tab in get(get(self.tui, "pageData"), "tabs"):
+            entries = get(get(tab, "componentDefinition"), "componentsData")
+            for i, e in enumerate(entries):
+                cd = get(e, "componentData")
+                if get(cd, "type") == "Label" and get(get(cd, "data"), "type") == "Text":
+                    self.assertTrue(remap(e).get("Data", "Data").startswith("Parameter "), get(cd, "name"))
+                if not get(cd, "type").startswith("radio"):
+                    continue
+                switches += 1
+                name, handle = get(cd, "name"), remap(e)["Data"]
+                n = int(get(cd, "type")[len("radio"):].split("_")[0])
+                caps = entries[i + 1:i + 1 + n]
+                taps = entries[i + 1 + n:i + 1 + 2 * n]
+                self.assertEqual([get(get(c, "componentData"), "name") for c in caps], ["%s seg %d" % (name, k) for k in range(n)])
+                self.assertEqual([get(get(t, "componentData"), "name") for t in taps], ["%s seg %d tap" % (name, k) for k in range(n)])
+                for k, (c, t) in enumerate(zip(caps, taps)):
+                    self.assertEqual(remap(c)["Data"], handle)
+                    self.assertEqual(remap(t)["Data"], handle)
+                    data = get(get(t, "componentData"), "data")
+                    self.assertEqual((get(data, "onImage"), get(data, "offImage")), (build_ui.HIT_IMAGE, build_ui.HIT_IMAGE))
+                    self.assertEqual((get(data, "buttonId"), get(data, "numButtonsInGroup")), (k, n))
+                    self.assertEqual(get(get(t, "bounds"), "bounds"), get(get(c, "bounds"), "bounds"))
+                    self.assertEqual(dict(get(t, "bounds")).get("additionalInvalidatingHandles"),
+                                     dict(get(e, "bounds")).get("additionalInvalidatingHandles"))
+        self.assertGreater(switches, 10)
 
     def test_previews_written(self):
         names = sorted(os.listdir(os.path.join(self.base, "preview")))

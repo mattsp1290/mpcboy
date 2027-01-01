@@ -113,7 +113,8 @@ python3 scripts/package_mpc.py         # dist/mpcboy-<version>.zip
 
 `package_mpc.py` runs the SDK host simulator (`host_sim dump`/`test` plus a
 WAV peak check), generates the skin from `ui/mpcboy_ui.json` with
-`scripts/build_ui.py`, runs the SDK validator in `--strict` mode and zips the
+`scripts/build_ui.py`, runs the SDK validator (every warning fatal except the
+three accepted design-guide notes listed in `package_mpc.py`) and zips the
 folder with its SHA-256.
 
 ## UI (MPC skin and Mac editor)
@@ -229,10 +230,42 @@ Caveats:
   installed on this Mac is not quarantined. If Live refuses it, check the
   Plug-ins preferences for a blocked-plugin note and re-run the install script.
 
+## MPC desktop software on a Mac (dev build)
+
+The MPC desktop software (3.10.2 or later; MPC 3.11 lists Plugin SDK plugins
+on macOS) loads the same plugin folder as a standalone MPC when the folder also
+holds a Mac library. After `scripts/check.sh` has made `dist/`:
+
+```sh
+scripts/install_mpc_desktop.sh   # builds the mac-vst bundle, adds one .vst per Mac CPU, validates, installs
+```
+
+It stages a copy of `dist/mpcboy - VST - mpcboy` in `build/mpc-desktop/`, adds
+`VST/macOS-arm64/mpcboy.vst` and `VST/macOS-intel64/mpcboy.vst` (thin copies of
+the universal Live bundle, ad-hoc signed), the `macOS-arm64` / `macOS-intel64`
+keys in `plugin.json` and the editor art in `ui/`, checks it with the SDK
+validator and installs it with the SDK's `tools/mpc_local.py` into
+`<Documents>/MPC 3/VST2 Plugins`. In the MPC software choose
+**Tools > Rescan External Plugins**, then pick mpcboy on an instrument track.
+The zip for the MPC itself does not include the Mac libraries. Not yet run on a
+Mac: it is the first check in `docs/DEVICE_TESTS.md`.
+
+The SDK is at 1.2 for the framework, host simulator, validator and
+`mpc_local.py`; the skin generator stays on a frozen copy of SDK 1.0's
+`gen_ui.py` (`scripts/sdk_v1_0/README.md`), so the skin and the Mac editor
+layout are unchanged apart from the caption fix below.
+
+Skin fix from SDK 1.2's validator: the captions of every 2-, 3- and 4-way
+switch were Labels at the tab root with an unmapped handle, which the MPC draws
+blank, and they sat over their segment buttons and took their taps. Each caption
+now maps to its switch's parameter, and an invisible button per segment
+(`hit_area.png`) goes over the captions (`fix_segment_captions` in
+`scripts/build_ui.py`).
+
 ## Verification status
 
 Done natively: unit and plugin-level tests (`ctest`), UBSan runs (preset
-`native-ubsan`, asserts on, `-fno-sanitize-recover`), the SDK host simulator, the strict SDK validator on the packaged folder, arm32 and
+`native-ubsan`, asserts on, `-fno-sanitize-recover`), the SDK host simulator, the SDK 1.2 validator on the packaged folder, arm32 and
 arm64 builds. **Pending sanitizer gates:** the `native-asan` and `native-tsan` presets exist
 but their binaries crash or hang at initialisation on the development Mac, so
 the plan's ASan/TSan `ctest` gates are not met yet; the exact commands to run
@@ -255,6 +288,6 @@ state v2) but not yet run on a device.
 - `ui/`: `mpcboy_ui.json` (the shared UI source) and the generated `art/`;
   `src/ui/`: the editor layout header and its generated tables;
   `scripts/build_ui.py` + `scripts/ui_art.py`: the generator.
-- `vendor/mpc-plugin-builder-sdk`: Akai's MIT plugin SDK (submodule).
+- `vendor/mpc-plugin-builder-sdk`: Akai's MIT plugin SDK, v1.2 (submodule); `scripts/sdk_v1_0/`: its frozen 1.0 skin generator.
 
 License: MIT, see `LICENSE`; third-party notices in `THIRD_PARTY.md`.
