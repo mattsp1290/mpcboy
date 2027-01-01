@@ -19,7 +19,7 @@ sys.dont_write_bytecode = True  # no __pycache__ inside the vendored SDK submodu
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SCRIPT = os.path.join(ROOT, "scripts", "build_ui.py")
 PARAMS = os.path.join(ROOT, "build", "params.json")
-sys.path.insert(0, os.path.join(ROOT, "vendor", "mpc-plugin-builder-sdk", "tools"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "sdk_v1_0"))  # frozen SDK 1.0 gen_ui / make_ui_kit
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import gen_ui  # noqa: E402
