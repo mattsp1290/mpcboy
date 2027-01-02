@@ -4,6 +4,13 @@ Results observed on a real MPC Live III. An implementing agent never records a
 device result it did not observe; unobserved steps stay "pending" and block
 the release (see the plan's definition of done).
 
+## Mac checks (before the MPC)
+
+| Step | Status | Notes |
+|---|---|---|
+| M1 Live | pending (needs the user's Mac) | `scripts/install_mac_vst.sh`; mpcboy loads in Live 12, `Stack4` plays, a saved set reopens with its settings. |
+| M2 MPC desktop | pending (needs the user's Mac, MPC 3.10.2+) | `scripts/check.sh`, then `scripts/install_mpc_desktop.sh`; mpcboy is listed under External plugins after Tools > Rescan External Plugins, plays from the pads, and its plugin window opens (record whether it shows the Game Boy editor or the MPC pages). Also record whether the segment switch captions (e.g. `MAIN` Wave level Mute/25%/50%/100%) show and switch on a click. |
+
 ## Early gates
 
 | Step | Status | Notes |
@@ -46,7 +53,7 @@ starts). Fill in "Result" only from what was observed on the device.
 
 | # | Check | Pass condition | Status | Result |
 |---|---|---|---|---|
-| 1 | Plugin listed | Appears under External Plugins with the generated skin (not the 16-slider default). | pending | |
+| 1 | Plugin listed | Appears under External Plugins with the generated skin (not the 16-slider default). Every 2-, 3- and 4-way switch shows its captions, and tapping a caption selects its segment (SDK 1.2 caption fix). Note whether the smallest text is readable and the 40 px segments are easy to hit (the accepted design-guide warnings in `package_mpc.py`). | pending | |
 | 2 | Layered mono | `Stack4` program: one pad plays all four channels; a second pad while holding the first does not add a voice. | pending | |
 | 3 | Channel solo | Each channel alone audible via the `MAIN` page On switches. | pending | |
 | 4 | Tempo sync (S5) | `MajArp` on a 1-bar sequence at 60, 120 and 240 BPM: the arpeggio speed doubles with each step; record a 4-bar audio export at 120 BPM and check the arp period against `918.75` frames per tick (24 ticks/beat) within +-2 frames by loading the export into an editor. | pending | |
